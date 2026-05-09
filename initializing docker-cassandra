@@ -1,0 +1,5 @@
+docker run --rm -d --name cassandra --hostname cassandra --network cassandra-net -p 9042:9042 cassandra:latest
+# wait 60 seconds
+docker exec -it cassandra cqlsh
+
+exit

@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SDG 4 Licensure Passing Rate Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <nav class="navbar">
+    <div class="navbar-brand">
+      <span class="sdg-pill">SDG 4</span>
+      <div>
+        <div class="brand-title">Licensure Examination Passing Rate</div>
+        <div class="brand-sub">Quality Education · PSA OpenSTAT · CHED Source</div>
+      </div>
+    </div>
+    <div class="navbar-tabs">
+      <button class="tab-btn active" id="tab-data" onclick="showView('data')">Regional Data</button>
+      <button class="tab-btn" id="tab-import" onclick="showView('import')">Import CSV</button>
+      <button class="tab-btn" id="tab-dashboard" onclick="showView('dashboard')">Insights</button>
+      <button class="btn-add" onclick="openAddModal()">+ Add</button>
+    </div>
+  </nav>
+
+  <div id="toast"></div>
+
+  <main class="main">
+    <section id="view-data" class="view active">
+      <div class="hero-card">
+        <div>
+          <p class="eyebrow">SDG 4.3.s3</p>
+          <h1>Track regional licensure exam outcomes across the Philippines</h1>
+          <p class="hero-copy">This dashboard highlights passing rates by region and year to help reveal gaps, improvements, and patterns in access to quality tertiary education outcomes.</p>
+        </div>
+        <div class="hero-mini-grid">
+          <div class="mini-stat"><span id="kpiRecords">—</span><label>Records</label></div>
+          <div class="mini-stat"><span id="kpiRegions">—</span><label>Regions</label></div>
+          <div class="mini-stat"><span id="kpiAvg">—</span><label>Average</label></div>
+          <div class="mini-stat"><span id="kpiLatest">—</span><label>Latest Year</label></div>
+        </div>
+      </div>
+
+      <div class="filter-bar">
+        <label for="regionSelect">Region</label>
+        <select id="regionSelect" onchange="loadData()">
+          <option value="">All Regions</option>
+        </select>
+
+        <label for="yearFrom">From</label>
+        <input type="number" id="yearFrom" min="2000" max="2030" placeholder="2012" oninput="filterTable()" />
+
+        <label for="yearTo">To</label>
+        <input type="number" id="yearTo" min="2000" max="2030" placeholder="2023" oninput="filterTable()" />
+
+        <input type="text" id="searchInput" placeholder="Search region..." oninput="filterTable()" />
+
+        <div class="filter-spacer"></div>
+        <button class="btn btn-ghost btn-sm" onclick="clearFilters()">Clear</button>
+        <button class="btn btn-ghost btn-sm" onclick="loadRegions(); loadData();">Refresh</button>
+      </div>
+
+      <div class="section-grid">
+        <div class="card spotlight-card">
+          <div class="card-header"><h3>Latest Year Snapshot</h3><span id="snapshotYear">—</span></div>
+          <div class="card-body" id="snapshotList">
+            <p class="muted">Loading latest regional picture...</p>
+          </div>
+        </div>
+
+        <div class="card spotlight-card">
+          <div class="card-header"><h3>National Trend</h3><span>PHILIPPINES</span></div>
+          <div class="card-body">
+            <div id="nationalTrend" class="sparkline-block"></div>
+            <p id="nationalSummary" class="muted small-gap">Loading trend summary...</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card table-card">
+        <div class="card-header">
+          <h3>Regional Records</h3>
+          <span id="tableCount" class="muted">Loading...</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th class="sortable" data-key="region" onclick="sortBy('region')">Region <span class="sort-icon"></span></th>
+                <th class="sortable" data-key="year" onclick="sortBy('year')">Year <span class="sort-icon"></span></th>
+                <th class="sortable" data-key="percentage" onclick="sortBy('percentage')">Passing Rate <span class="sort-icon"></span></th>
+                <th>Tier</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="dataTbody">
+              <tr><td colspan="5" class="loading-cell">Loading...</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card-footer">
+          <small id="footerCount">0 records shown</small>
+          <small>Indicator 4.3.s3 · Percentage</small>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-import" class="view">
+      <div class="view-header">
+        <h2>Import SDG 4 Dataset</h2>
+        <p>Upload the PSA CSV and convert it into region-year records for Cassandra.</p>
+      </div>
+      <div class="card import-card">
+        <div class="card-body">
+          <div class="drop-zone" id="dropZone"
+               ondragover="event.preventDefault();this.classList.add('dragover')"
+               ondragleave="this.classList.remove('dragover')"
+               ondrop="handleDrop(event)"
+               onclick="document.getElementById('csvFile').click()">
+            <div class="drop-icon">🎓</div>
+            <div class="drop-title">Drop the licensure CSV here</div>
+            <p>or click to browse your file</p>
+            <input type="file" id="csvFile" accept=".csv" hidden onchange="onFileChange(event)" />
+            <div id="fileName" class="file-name"></div>
+          </div>
+          <div class="import-actions">
+            <button id="importBtn" class="btn btn-primary" onclick="doImport()" disabled>
+              <span id="importBtnText">Import CSV</span>
+            </button>
+          </div>
+          <div id="importResult"></div>
+          <div class="import-hint">
+            The file contains national and regional passing rates, with missing values marked as <code>..</code> and future values as <code>...</code>.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-dashboard" class="view">
+      <div class="view-header dashboard-head">
+        <div>
+          <h2>Education Insights</h2>
+          <p>Explore top performers, low-performing regions, and long-term movement in licensure results.</p>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="loadDashboard()">Refresh</button>
+      </div>
+
+      <div class="kpi-strip">
+        <div class="kpi"><div class="kpi-val" id="dbTotal">—</div><div class="kpi-lbl">Data Points</div></div>
+        <div class="kpi"><div class="kpi-val" id="dbRegions">—</div><div class="kpi-lbl">Regions</div></div>
+        <div class="kpi"><div class="kpi-val" id="dbAvg">—</div><div class="kpi-lbl">Overall Average</div></div>
+        <div class="kpi"><div class="kpi-val" id="dbYears">—</div><div class="kpi-lbl">Coverage</div></div>
+      </div>
+
+      <div class="dashboard-grid">
+        <div class="card">
+          <div class="card-header"><h3>Top Regions in Latest Year</h3></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>#</th><th>Region</th><th>Year</th><th>Rate</th></tr></thead>
+              <tbody id="dbTopBody"><tr><td colspan="4" class="loading-cell">Loading...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><h3>Lowest Regions in Latest Year</h3></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>#</th><th>Region</th><th>Year</th><th>Rate</th></tr></thead>
+              <tbody id="dbBottomBody"><tr><td colspan="4" class="loading-cell">Loading...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card full-span">
+          <div class="card-header"><h3>Average Passing Rate by Region</h3></div>
+          <div id="dbChart" class="chart-panel"></div>
+        </div>
+
+        <div class="card full-span">
+          <div class="card-header"><h3>Most Improved vs Most Declined</h3></div>
+          <div id="changeList" class="change-list"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="addModal" class="modal-backdrop" onclick="if(event.target===this)closeModal('addModal')">
+    <div class="modal">
+      <div class="modal-head"><h4>Add Data Point</h4><button class="modal-close" onclick="closeModal('addModal')">✕</button></div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Region</label>
+          <input type="text" id="addRegion" class="form-control" placeholder="e.g. Region X" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Year</label>
+            <input type="number" id="addYear" class="form-control" min="2000" max="2030" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Passing Rate</label>
+            <input type="number" id="addPct" class="form-control" step="0.1" min="0" max="100" />
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('addModal')">Cancel</button>
+        <button class="btn btn-primary" onclick="saveAdd()">Add</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="editModal" class="modal-backdrop" onclick="if(event.target===this)closeModal('editModal')">
+    <div class="modal">
+      <div class="modal-head"><h4>Edit Data Point</h4><button class="modal-close" onclick="closeModal('editModal')">✕</button></div>
+      <div class="modal-body">
+        <input type="hidden" id="editOrigRegion" />
+        <input type="hidden" id="editOrigYear" />
+        <div class="form-group">
+          <label class="form-label">Region</label>
+          <input type="text" id="editRegion" class="form-control" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Year</label>
+            <input type="number" id="editYear" class="form-control" min="2000" max="2030" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Passing Rate</label>
+            <input type="number" id="editPct" class="form-control" step="0.1" min="0" max="100" />
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('editModal')">Cancel</button>
+        <button class="btn btn-primary" onclick="saveEdit()">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="deleteModal" class="modal-backdrop" onclick="if(event.target===this)closeModal('deleteModal')">
+    <div class="modal small-modal">
+      <div class="modal-head"><h4>Delete Record</h4><button class="modal-close" onclick="closeModal('deleteModal')">✕</button></div>
+      <div class="modal-body">
+        <p class="muted">You are about to delete this record:</p>
+        <p id="deleteLabel" class="delete-label"></p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('deleteModal')">Cancel</button>
+        <button class="btn btn-danger" onclick="confirmDelete()">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
